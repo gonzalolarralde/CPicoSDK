@@ -7,10 +7,11 @@ on:
 permissions:
   contents: read
 
+# The pinned Swift snapshot was published for Ubuntu 24.04, not 26.04.
 jobs:
   prepare-deps:
     name: Download Dependencies
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - name: Configure cache paths
@@ -50,7 +51,7 @@ jobs:
   build-root:
     name: Root Build
     needs: prepare-deps
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-pico-env
@@ -62,7 +63,7 @@ jobs:
   test-root:
     name: Host Swift Tests
     needs: prepare-deps
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-pico-env
@@ -73,7 +74,7 @@ jobs:
   build-device-tests:
     name: Device Test Firmware Build (${{ matrix.target }}, ${{ matrix.build_type }})
     needs: prepare-deps
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -99,7 +100,7 @@ jobs:
   build-example:
     name: Example Build
     needs: prepare-deps
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-pico-env
