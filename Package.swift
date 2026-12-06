@@ -78,6 +78,21 @@ let package = Package(
         .target(name: "_CPicoSDK_pico_w"),
         .target(name: "_CPicoSDK_pimoroni_pico_plus2_rp2350"),
         .target(name: "_CPicoSDK_pimoroni_pico_plus2_w_rp2350"),
+        .target(name: "_CPicoSDKGate_Platform_RP2040", dependencies: [
+            .target(name: "_CPicoSDKGate_Platform_RP2040__Variant_RP2040", condition: .when(traits: ["Variant_RP2040"])),
+        ]),
+        .target(name: "_CPicoSDKGate_Platform_RP2040__Variant_RP2040", dependencies: [
+            .target(name: "_CPicoSDK_pico_w", condition: .when(traits: ["Radio_CYW43439"])),
+            .target(name: "_CPicoSDK_pico", condition: .when(traits: ["Radio_None"])),
+        ]),
+        .target(name: "_CPicoSDKGate_Variant_RP2350A", dependencies: [
+            .target(name: "_CPicoSDK_pico2_w", condition: .when(traits: ["Radio_CYW43439"])),
+            .target(name: "_CPicoSDK_pico2", condition: .when(traits: ["Radio_None"])),
+        ]),
+        .target(name: "_CPicoSDKGate_Variant_RP2350B", dependencies: [
+            .target(name: "_CPicoSDK_pimoroni_pico_plus2_w_rp2350", condition: .when(traits: ["Radio_CYW43439"])),
+            .target(name: "_CPicoSDK_pimoroni_pico_plus2_rp2350", condition: .when(traits: ["Radio_None"])),
+        ]),
 
         // Mixed targets
         .target(
@@ -87,12 +102,9 @@ let package = Package(
                 .target(name: "CShims"),
 
                 // GENERATOR MARK: TARGET DEPENDENCIES
-                .target(name: "_CPicoSDK_pico", condition: .when(traits: ["Platform_RP2040", "Variant_RP2040", "Radio_None"])),
-                .target(name: "_CPicoSDK_pico2", condition: .when(traits: ["Variant_RP2350A", "Radio_None"])),
-                .target(name: "_CPicoSDK_pico2_w", condition: .when(traits: ["Variant_RP2350A", "Radio_CYW43439"])),
-                .target(name: "_CPicoSDK_pico_w", condition: .when(traits: ["Platform_RP2040", "Variant_RP2040", "Radio_CYW43439"])),
-                .target(name: "_CPicoSDK_pimoroni_pico_plus2_rp2350", condition: .when(traits: ["Variant_RP2350B", "Radio_None"])),
-                .target(name: "_CPicoSDK_pimoroni_pico_plus2_w_rp2350", condition: .when(traits: ["Variant_RP2350B", "Radio_CYW43439"])),
+                .target(name: "_CPicoSDKGate_Platform_RP2040", condition: .when(traits: ["Platform_RP2040"])),
+                .target(name: "_CPicoSDKGate_Variant_RP2350A", condition: .when(traits: ["Variant_RP2350A"])),
+                .target(name: "_CPicoSDKGate_Variant_RP2350B", condition: .when(traits: ["Variant_RP2350B"])),
             ],
             swiftSettings: [
                 .enableExperimentalFeature("Extern"),
@@ -104,12 +116,9 @@ let package = Package(
             name: "CShims",
             dependencies: [
                 // GENERATOR MARK: TARGET DEPENDENCIES
-                .target(name: "_CPicoSDK_pico", condition: .when(traits: ["Platform_RP2040", "Variant_RP2040", "Radio_None"])),
-                .target(name: "_CPicoSDK_pico2", condition: .when(traits: ["Variant_RP2350A", "Radio_None"])),
-                .target(name: "_CPicoSDK_pico2_w", condition: .when(traits: ["Variant_RP2350A", "Radio_CYW43439"])),
-                .target(name: "_CPicoSDK_pico_w", condition: .when(traits: ["Platform_RP2040", "Variant_RP2040", "Radio_CYW43439"])),
-                .target(name: "_CPicoSDK_pimoroni_pico_plus2_rp2350", condition: .when(traits: ["Variant_RP2350B", "Radio_None"])),
-                .target(name: "_CPicoSDK_pimoroni_pico_plus2_w_rp2350", condition: .when(traits: ["Variant_RP2350B", "Radio_CYW43439"])),
+                .target(name: "_CPicoSDKGate_Platform_RP2040", condition: .when(traits: ["Platform_RP2040"])),
+                .target(name: "_CPicoSDKGate_Variant_RP2350A", condition: .when(traits: ["Variant_RP2350A"])),
+                .target(name: "_CPicoSDKGate_Variant_RP2350B", condition: .when(traits: ["Variant_RP2350B"])),
             ]
         ),
 
@@ -156,7 +165,7 @@ let package = Package(
         .executableTarget(name: "pioasm-swift", path: "Sources/PIOASM/pioasm-swift"),
 
         .plugin(
-            name: "AssetCompiler", 
+            name: "AssetCompiler",
             capability: .buildTool,
             dependencies: ["AssetCompilerTool"]
         ),

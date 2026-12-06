@@ -30,6 +30,10 @@
     #endif
 #endif
 
+#if Radio_None && Radio_CYW43439
+    #error("Only one Radio trait can be selected at a time.")
+#endif
+
 #if Platform_RP2040 && Variant_RP2040 && Radio_None
     @_cdecl("_cpicosdk_combination_pico")
     func cpicosdk_combination_pico_marker() {}
@@ -64,7 +68,7 @@
     // TODO: This is very constrained, until we can add proper board capability support this will help us keep moving.
     #error("Invalid Variant + Radio combination.")
 
-    // This is kept here to trick sourcekit into resolving the imports for the correct symbols, 
+    // This is kept here to trick sourcekit into resolving the imports for the correct symbols,
     // even if they won't be used due to the error above.
     import _CPicoSDK_pico2_w
 #endif
