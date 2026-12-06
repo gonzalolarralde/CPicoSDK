@@ -159,8 +159,7 @@ public enum DeviceTestTarget: String, CaseIterable, Equatable {
 
     public static let boardDefiningTraitPrefixes = [
         "Platform_",
-        "Variant_",
-        "Radio_",
+        "Board_",
     ]
 
     public init(argument: String) throws {
@@ -228,16 +227,14 @@ public enum DeviceTestTarget: String, CaseIterable, Equatable {
                 "BootStage2_W25Q080",
                 "StdIO_RTT",
                 "Platform_RP2040",
-                "Variant_RP2040",
-                "Radio_None",
+                "Board_pico",
             ]
         case .rp2350:
             return [
                 "BootStage2_W25Q080",
                 "StdIO_RTT",
                 "Platform_RP2350",
-                "Variant_RP2350A",
-                "Radio_None",
+                "Board_pico2",
             ]
         }
     }

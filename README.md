@@ -268,18 +268,25 @@ This project is built with the intention of **streamlining the developer experie
 - 🚧 **In progress**: More RP2xxx boards and configuration combinations are actively being developed
 - 🔍 **Debugging**: Currently using `cortex-debug` in VSCode, following the proven pico-vscode approach.  LLDB support is being worked on but requires additional development time.
 
-### Board/Trait Matrix (Temporary)
+### Selecting a board
 
-This matrix is temporary while we work on a more generic approach that ties traits to non-specific board configurations.
+Select exactly one `Board_*` dependency trait and the matching platform trait.
+The board trait supplies the variant and radio capabilities automatically.
+Features such as `CPUMetrics` are still independent.
 
-| Board | Combination | Platform Trait | Variant Trait | Radio Trait |
-| --- | --- | --- | --- | --- |
-| Pico | `pico` | `Platform_RP2040` | `Variant_RP2040` | `Radio_None` |
-| Pico W | `pico_w` | `Platform_RP2040` | `Variant_RP2040` | `Radio_CYW43439` |
-| Pico 2 | `pico2` | `Platform_RP2350` | `Variant_RP2350A` | `Radio_None` |
-| Pico 2 W | `pico2_w` | `Platform_RP2350` | `Variant_RP2350A` | `Radio_CYW43439` |
-| Pimoroni Pico Plus 2 | `pimoroni_pico_plus2_rp2350` | `Platform_RP2350` | `Variant_RP2350B` | `Radio_None` |
-| Pimoroni Pico Plus 2 W | `pimoroni_pico_plus2_w_rp2350` | `Platform_RP2350` | `Variant_RP2350B` | `Radio_CYW43439` |
+| Board | Combination | Platform trait | Board trait |
+| --- | --- | --- | --- |
+| Pico | `pico` | `Platform_RP2040` | `Board_pico` |
+| Pico W | `pico_w` | `Platform_RP2040` | `Board_pico_w` |
+| Pico 2 | `pico2` | `Platform_RP2350` | `Board_pico2` |
+| Pico 2 W | `pico2_w` | `Platform_RP2350` | `Board_pico2_w` |
+| Pimoroni Pico Plus 2 | `pimoroni_pico_plus2_rp2350` | `Platform_RP2350` | `Board_pimoroni_pico_plus2_rp2350` |
+| Pimoroni Pico Plus 2 W | `pimoroni_pico_plus2_w_rp2350` | `Platform_RP2350` | `Board_pimoroni_pico_plus2_w_rp2350` |
+
+When upgrading from 2.2.7, keep your platform and feature traits and replace
+the explicit `Variant_*` and `Radio_*` traits with the matching `Board_*` trait.
+If you set `BOARD` explicitly, use the corresponding combination from the table.
+This selection API is available on the branch containing this change, not in 2.2.7.
 
 ### Features & Capabilities
 
@@ -326,9 +333,8 @@ let package = Package(
     ],
     dependencies: [
         .package(
-            url: "https://github.com/gonzalolarralde/CPicoSDK", exact: "2.2.7",
-            traits: [.init(name: "Variant_RP2350A"), .init(name: "Radio_None")] // Pico 2
-            traits: [.init(name: "Variant_RP2350A"), .init(name: "Radio_CYW43439")] // Pico 2W
+            url: "https://github.com/gonzalolarralde/CPicoSDK", branch: "main",
+            traits: [.init(name: "Platform_RP2350"), .init(name: "Board_pico2")]
         ),
     ],
     targets: [
@@ -482,7 +488,7 @@ The `env.json` file is the **central configuration** that drives the entire buil
 - **SDK versions**: Pico SDK, picotool, OpenOCD versions
 - **Paths**: Where to find tools and dependencies (with variable substitution support like `${PICO_SDK_PATH}`)
 - **Base configuration**: Default board, build type, SwiftPM triple, and base library selection
-- **Combinations**: Per-board overrides and trait mappings (Variant/Radio) used to generate targets
+- **Combinations**: Per-board overrides and variant/radio capabilities used to generate one selector trait per board
 
 Example: 
 ```json

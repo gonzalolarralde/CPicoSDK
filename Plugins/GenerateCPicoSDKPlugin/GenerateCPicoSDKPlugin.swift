@@ -238,11 +238,19 @@ struct GenerateCPicoSDKPlugin: CommandPlugin {
             at: headerIndex.advanced(by: 1)
         )
 
-        guard templateLines.contains(where: { $0.contains(traitsMarker) }) else {
+        guard let traitsIndex = templateLines.firstIndex(where: { $0.contains(traitsMarker) }) else {
             throw Error.markerNotFound(traitsMarker)
         }
 
-        // TODO: Generate traits based on generator_vars.json
+        // Boards supply variant and radio traits; the platform is selected separately.
+        let boardTraits = env.combinations.sorted { $0.key < $1.key }.map { name, combination in
+            let enabledTraits = combination.traits
+                .filter { !$0.hasPrefix("Platform_") }
+                .map { "\"\($0)\"" }
+                .joined(separator: ", ")
+            return "        .trait(name: \"Board_\(name)\", enabledTraits: [\(enabledTraits)]),"
+        }
+        templateLines.insert(contentsOf: boardTraits, at: traitsIndex.advanced(by: 1))
 
         guard let targetsIndex = templateLines.firstIndex(where: { $0.contains(targetsMarker) }) else {
             throw Error.markerNotFound(targetsMarker)
@@ -256,9 +264,8 @@ struct GenerateCPicoSDKPlugin: CommandPlugin {
             throw Error.markerNotFound(targetDependenciesMarker)
         }
 
-        let targetDependencies = env.combinations.sorted { $0.key < $1.key }.map { name, combination in
-            let traits = combination.traits.map { "\"\($0)\"" }.joined(separator: ", ")
-            return "                .target(name: \"_CPicoSDK_\(name)\", condition: .when(traits: [\(traits)])),"
+        let targetDependencies = env.combinations.keys.sorted().map { name in
+            "                .target(name: \"_CPicoSDK_\(name)\", condition: .when(traits: [\"Board_\(name)\"])),"
         }
 
         for targetDependenciesIndex in templateLines.indices.filter({ templateLines[$0].contains(targetDependenciesMarker) }).reversed() {

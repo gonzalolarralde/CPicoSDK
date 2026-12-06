@@ -7,43 +7,39 @@ extension PrepareEnvironmentPlugin {
         packageEnv: Env,
         context: PackagePlugin.PluginContext
     ) async -> String {
-        if let selectedBoard = givenEnvVars["BOARD"] {
-            guard packageEnv.combinations[selectedBoard] != nil else {
-                let available = packageEnv.combinations.keys.sorted().joined(separator: ", ")
-                fatalError("[CPicoSDK] Unknown BOARD '\(selectedBoard)'. Available combinations: \(available)")
-            }
-
-            print("[CPicoSDK] Using provided BOARD as combination: \(selectedBoard)")
-            return selectedBoard
+        let override = givenEnvVars["BOARD"]
+        if let override, packageEnv.combinations[override] == nil {
+            let available = packageEnv.combinations.keys.sorted().joined(separator: ", ")
+            fatalError("[CPicoSDK] Unknown BOARD '\(override)'. Available combinations: \(available)")
         }
 
         guard let dependencyTraits = await self.resolveCPicoSDKDependencyTraits(context: context) else {
+            if let override {
+                print("[CPicoSDK] Using provided BOARD as combination: \(override)")
+                return override
+            }
             return self.resolveDefaultCombination(packageEnv: packageEnv)
         }
 
-        let boardTraits = Env.boardDefiningTraits(from: dependencyTraits)
-
-        guard !boardTraits.isEmpty else {
-            fatalError("[CPicoSDK] CPicoSDK dependency does not declare board-selection traits. Set BOARD=<combination> or add Platform_*, Variant_*, and Radio_* traits to the CPicoSDK dependency.")
+        let selectors = Set(dependencyTraits.filter { $0.hasPrefix("Board_") }).sorted()
+        guard selectors.count == 1, let selector = selectors.first else {
+            if selectors.isEmpty {
+                fatalError("[CPicoSDK] Select one Board_* trait on the CPicoSDK dependency (for example, Board_pico2). It replaces the Variant_* and Radio_* selection traits.")
+            }
+            fatalError("[CPicoSDK] Multiple board traits selected: \(selectors.joined(separator: ", ")). Select exactly one Board_* trait.")
         }
 
-        let matches = packageEnv.combinations
-            .filter { _, combination in
-                Env.boardDefiningTraits(from: combination.traits).isSubset(of: boardTraits)
-            }
-            .map(\.key)
-            .sorted()
-
-        guard matches.count == 1, let match = matches.first else {
-            if matches.isEmpty {
-                fatalError("[CPicoSDK] No CPicoSDK combination matches dependency board traits: \(boardTraits.sorted().joined(separator: ", ")). Set BOARD=<combination> to override.")
-            } else {
-                fatalError("[CPicoSDK] Multiple CPicoSDK combinations match dependency board traits: \(matches.joined(separator: ", ")). Set BOARD=<combination> to disambiguate.")
-            }
+        let combination = String(selector.dropFirst("Board_".count))
+        guard packageEnv.combinations[combination] != nil else {
+            let available = packageEnv.combinations.keys.sorted().joined(separator: ", ")
+            fatalError("[CPicoSDK] Unknown board trait '\(selector)'. Available combinations: \(available)")
+        }
+        if let override, override != combination {
+            fatalError("[CPicoSDK] BOARD=\(override) does not match dependency trait \(selector). Use the same board for the SDK build and the Swift targets.")
         }
 
-        print("[CPicoSDK] Inferred CPicoSDK combination from dependency traits: \(match)")
-        return match
+        print("[CPicoSDK] Selected CPicoSDK combination from dependency trait: \(combination)")
+        return combination
     }
 
     private func resolveDefaultCombination(packageEnv: Env) -> String {
@@ -130,10 +126,10 @@ extension PrepareEnvironmentPlugin {
     }
 
     private func isCPicoSDKPackageReference(_ packageReference: [String: Any]) -> Bool {
-        if let identity = packageReference["identity"] as? String,
-           identity.lowercased() == "cpicosdk"
-        {
-            return true
+        for key in ["identity", "nameForTargetDependencyResolutionOnly"] {
+            if let name = packageReference[key] as? String, name.lowercased() == "cpicosdk" {
+                return true
+            }
         }
 
         for key in ["path", "url"] {
