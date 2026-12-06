@@ -9,6 +9,7 @@ struct GenerateCPicoSDKPlugin: CommandPlugin {
         case cmakeConfigurationFailed
         case cmakeBuildFailed
         case markerNotFound(String)
+        case invalidBoardTraits(String)
 
         var localizedDescription: String {
             switch self {
@@ -22,6 +23,8 @@ struct GenerateCPicoSDKPlugin: CommandPlugin {
                 return "CMake build failed."
             case .markerNotFound(let marker):
                 return "Marker not found: \(marker)"
+            case .invalidBoardTraits(let board):
+                return "Missing or ambiguous trait path for board \(board)."
             }
         }
     }
@@ -31,14 +34,16 @@ struct GenerateCPicoSDKPlugin: CommandPlugin {
     func performCommand(context: PackagePlugin.PluginContext, arguments: [String]) async throws {
         let env = try Env(from: context.package.directoryURL.appending(path: "env.json").relativePath)
         
-        for combination in env.combinations.keys.sorted() {
-            print("[CPicoSDK] Generating CPicoSDK for combination: \(combination)")
-            try await generateCPicoSDK(
-                combination: combination,
-                pluginWorkingDir: context.pluginWorkDirectoryURL,
-                cmakeProject: context.package.directoryURL.appending(path: "Plugins/GenerateCPicoSDKPluginTool/CMakeHarness"),
-                packageDir: context.package.directoryURL
-            )
+        if !arguments.contains("--manifest-only") {
+            for combination in env.combinations.keys.sorted() {
+                print("[CPicoSDK] Generating CPicoSDK for combination: \(combination)")
+                try await generateCPicoSDK(
+                    combination: combination,
+                    pluginWorkingDir: context.pluginWorkDirectoryURL,
+                    cmakeProject: context.package.directoryURL.appending(path: "Plugins/GenerateCPicoSDKPluginTool/CMakeHarness"),
+                    packageDir: context.package.directoryURL
+                )
+            }
         }
 
         try generatePackageSwiftFile(
@@ -238,35 +243,58 @@ struct GenerateCPicoSDKPlugin: CommandPlugin {
             at: headerIndex.advanced(by: 1)
         )
 
-        guard let traitsIndex = templateLines.firstIndex(where: { $0.contains(traitsMarker) }) else {
+        guard templateLines.contains(where: { $0.contains(traitsMarker) }) else {
             throw Error.markerNotFound(traitsMarker)
         }
 
-        // Boards supply variant and radio traits; the platform is selected separately.
-        let boardTraits = env.combinations.sorted { $0.key < $1.key }.map { name, combination in
-            let enabledTraits = combination.traits
-                .filter { !$0.hasPrefix("Platform_") }
-                .map { "\"\($0)\"" }
-                .joined(separator: ", ")
-            return "        .trait(name: \"Board_\(name)\", enabledTraits: [\(enabledTraits)]),"
-        }
-        templateLines.insert(contentsOf: boardTraits, at: traitsIndex.advanced(by: 1))
+        // TODO: Generate traits based on generator_vars.json
 
         guard let targetsIndex = templateLines.firstIndex(where: { $0.contains(targetsMarker) }) else {
             throw Error.markerNotFound(targetsMarker)
         }
 
-        let targets = env.combinations.keys.sorted()
-            .map { "        .target(name: \"_CPicoSDK_\($0)\")," }
-        templateLines.insert(contentsOf: targets, at: targetsIndex.advanced(by: 1))
+        // SwiftPM ORs traits inside one condition. With one trait per edge, the
+        // full path must match to reach a board target (an AND).
+        var edges: [[String]: [String: String]] = [:]
+        for (board, combination) in env.combinations.sorted(by: { $0.key < $1.key }) {
+            let traits = combination.traits
+            guard !traits.isEmpty else { throw Error.invalidBoardTraits(board) }
+            for index in traits.indices {
+                let prefix = Array(traits[..<index])
+                let trait = traits[index]
+                let child = index == traits.count - 1
+                    ? "_CPicoSDK_\(board)"
+                    : Self.gateName(for: Array(traits[...index]))
+                if let existing = edges[prefix]?[trait], existing != child {
+                    throw Error.invalidBoardTraits(board)
+                }
+                edges[prefix, default: [:]][trait] = child
+            }
+        }
+
+        func dependencies(in prefix: [String], indentation: String) -> [String] {
+            (edges[prefix] ?? [:]).sorted { $0.key < $1.key }.map { trait, target in
+                "\(indentation).target(name: \"\(target)\", condition: .when(traits: [\"\(trait)\"])),"
+            }
+        }
+
+        let boardTargets = env.combinations.keys.sorted().map { "        .target(name: \"_CPicoSDK_\($0)\")," }
+        var gateTargets: [String] = []
+        let sources = destination.deletingLastPathComponent().appending(path: "Sources")
+        for prefix in edges.keys.filter({ !$0.isEmpty }).sorted(by: { $0.lexicographicallyPrecedes($1) }) {
+            let name = Self.gateName(for: prefix)
+            gateTargets += ["        .target(name: \"\(name)\", dependencies: ["]
+            gateTargets += dependencies(in: prefix, indentation: "            ")
+            gateTargets += ["        ]),"]
+            try generateGateSource(named: name, sources: sources)
+        }
+        templateLines.insert(contentsOf: boardTargets + gateTargets, at: targetsIndex.advanced(by: 1))
 
         guard templateLines.contains(where: { $0.contains(targetDependenciesMarker) }) else {
             throw Error.markerNotFound(targetDependenciesMarker)
         }
 
-        let targetDependencies = env.combinations.keys.sorted().map { name in
-            "                .target(name: \"_CPicoSDK_\(name)\", condition: .when(traits: [\"Board_\(name)\"])),"
-        }
+        let targetDependencies = dependencies(in: [], indentation: "                ")
 
         for targetDependenciesIndex in templateLines.indices.filter({ templateLines[$0].contains(targetDependenciesMarker) }).reversed() {
             templateLines.insert(contentsOf: targetDependencies, at: targetDependenciesIndex.advanced(by: 1))
@@ -275,4 +303,18 @@ struct GenerateCPicoSDKPlugin: CommandPlugin {
         let content = templateLines.joined(separator: "\n")
         try content.write(to: destination, atomically: true, encoding: .utf8)
     }
+    private static func gateName(for prefix: [String]) -> String {
+        "_CPicoSDKGate_" + prefix.joined(separator: "__")
+    }
+
+    private func generateGateSource(named name: String, sources: URL) throws {
+        let directory = sources.appending(path: name)
+        let include = directory.appending(path: "include")
+        try fileManager.createDirectory(at: include, withIntermediateDirectories: true)
+        // C targets let both the Swift SDK and its C shims share the same gates.
+        let marker = "// Generated by GenerateCPicoSDKPlugin. This target only gates dependencies.\n"
+        try marker.write(to: directory.appending(path: "gate.c"), atomically: true, encoding: .utf8)
+        try marker.write(to: include.appending(path: "\(name).h"), atomically: true, encoding: .utf8)
+    }
+
 }

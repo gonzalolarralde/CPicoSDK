@@ -111,7 +111,7 @@ import Testing
     let defaultTraits = TraitSelection(add: [], remove: []).resolvedTraits()
     #expect(defaultTraits.contains("StdIO_RTT"))
     #expect(defaultTraits.contains("Platform_RP2350"))
-    #expect(defaultTraits.contains("Board_pico2"))
+    #expect(defaultTraits.contains("Variant_RP2350A"))
 
     let uartTraits = TraitSelection(add: ["StdIO_UART"], remove: []).resolvedTraits()
     #expect(uartTraits.contains("StdIO_UART"))
@@ -121,13 +121,6 @@ import Testing
     #expect(removedThenForced.contains("StdIO_RTT"))
 }
 
-@Test func replacesDeviceBoardTraitWithoutDroppingAdditiveTraits() {
-    let traits = TraitSelection(add: ["Board_pico2_w", "CPUMetrics"]).resolvedTraits()
-    #expect(traits.filter { $0.hasPrefix("Board_") } == ["Board_pico2_w"])
-    #expect(traits.contains("Platform_RP2350"))
-    #expect(traits.contains("CPUMetrics"))
-}
-
 @Test func resolvesRP2040TargetTraitsAndOpenOCDArguments() throws {
     let target = try DeviceTestTarget(argument: "rp2040")
     let traits = TraitSelection(add: [], remove: []).resolvedTraits(defaultTraits: target.defaultTraits)
@@ -135,9 +128,9 @@ import Testing
     #expect(target.swiftPMTriple == "armv6m-none-none-eabi")
     #expect(!target.supportsConcurrency)
     #expect(traits.contains("Platform_RP2040"))
-    #expect(traits.contains("Board_pico"))
+    #expect(traits.contains("Variant_RP2040"))
     #expect(!traits.contains("Platform_RP2350"))
-    #expect(!traits.contains("Board_pico2"))
+    #expect(!traits.contains("Variant_RP2350A"))
 
     let args = OpenOCDCommandBuilder.arguments(
         paths: OpenOCDPaths(
@@ -233,9 +226,9 @@ import Testing
         target: .rp2040
     )
     #expect(manifest.contains(".init(name: \"Platform_RP2040\")"))
-    #expect(manifest.contains(".init(name: \"Board_pico\")"))
+    #expect(manifest.contains(".init(name: \"Variant_RP2040\")"))
     #expect(!manifest.contains(".init(name: \"Platform_RP2350\")"))
-    #expect(!manifest.contains(".init(name: \"Board_pico2\")"))
+    #expect(!manifest.contains(".init(name: \"Variant_RP2350A\")"))
 }
 
 @Test func asyncFunctionsAutomaticallySelectConcurrency() throws {

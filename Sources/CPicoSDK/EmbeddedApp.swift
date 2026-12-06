@@ -1,14 +1,14 @@
-#if Board_pico
+#if Platform_RP2040 && Variant_RP2040 && Radio_None
     import _CPicoSDK_pico
-#elseif Board_pico_w
+#elseif Platform_RP2040 && Variant_RP2040 && Radio_CYW43439
     import _CPicoSDK_pico_w
-#elseif Board_pico2
+#elseif Variant_RP2350A && Radio_None
     import _CPicoSDK_pico2
-#elseif Board_pico2_w
+#elseif Variant_RP2350A && Radio_CYW43439
     import _CPicoSDK_pico2_w
-#elseif Board_pimoroni_pico_plus2_rp2350
+#elseif Variant_RP2350B && Radio_None
     import _CPicoSDK_pimoroni_pico_plus2_rp2350
-#elseif Board_pimoroni_pico_plus2_w_rp2350
+#elseif Variant_RP2350B && Radio_CYW43439
     import _CPicoSDK_pimoroni_pico_plus2_w_rp2350
 #else
     import _CPicoSDK_pico2_w

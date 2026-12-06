@@ -9,24 +9,42 @@ let package = Package(
     ],
     dependencies: [
         .package(
-            name: "CPicoSDK",
-            path: "..",
+            url: "https://github.com/gonzalolarralde/CPicoSDK",
+            exact: "2.2.7",
             traits: [
                 .init(name: "BootStage2_W25Q080"),
                 .init(name: "StdIO_Automatic"),
                 .init(name: "CPUMetrics"),
 
-                // Select one platform and its board.
+                // MARK: - RP2350
                 .init(name: "Platform_RP2350"),
 
-                .init(name: "Board_pico2"),
-                // .init(name: "Board_pico2_w"),
-                // .init(name: "Board_pimoroni_pico_plus2_rp2350"),
-                // .init(name: "Board_pimoroni_pico_plus2_w_rp2350"),
+                // - Pico 2
+                .init(name: "Variant_RP2350A"),
+                .init(name: "Radio_None"),
 
-                // For RP2040, replace Platform_RP2350 with Platform_RP2040:
-                // .init(name: "Board_pico"),
-                // .init(name: "Board_pico_w"),
+                // - Pico 2 W
+                // .init(name: "Variant_RP2350A"),
+                // .init(name: "Radio_CYW43439"),
+
+                // - Pimoroni Pico Plus 2
+                // .init(name: "Variant_RP2350B"),
+                // .init(name: "Radio_None"),
+
+                // - Pimoroni Pico Plus 2 W
+                // .init(name: "Variant_RP2350B"),
+                // .init(name: "Radio_CYW43439"),
+
+                // MARK: - RP2040
+                // .init(name: "Platform_RP2040"),
+
+                // - Pico
+                // .init(name: "Variant_RP2040"),
+                // .init(name: "Radio_None"),
+
+                // - Pico W
+                // .init(name: "Variant_RP2040"),
+                // .init(name: "Radio_CYW43439"),
             ]
         ),
     ],

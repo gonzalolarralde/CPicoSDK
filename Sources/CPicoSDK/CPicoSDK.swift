@@ -30,49 +30,47 @@
     #endif
 #endif
 
-// SwiftPM unifies dependency traits, including boards requested by different packages.
-#if (Board_pico && (Board_pico_w || Board_pico2 || Board_pico2_w || Board_pimoroni_pico_plus2_rp2350 || Board_pimoroni_pico_plus2_w_rp2350)) || (Board_pico_w && (Board_pico2 || Board_pico2_w || Board_pimoroni_pico_plus2_rp2350 || Board_pimoroni_pico_plus2_w_rp2350)) || (Board_pico2 && (Board_pico2_w || Board_pimoroni_pico_plus2_rp2350 || Board_pimoroni_pico_plus2_w_rp2350)) || (Board_pico2_w && (Board_pimoroni_pico_plus2_rp2350 || Board_pimoroni_pico_plus2_w_rp2350)) || (Board_pimoroni_pico_plus2_rp2350 && Board_pimoroni_pico_plus2_w_rp2350)
-    #error("Only one Board_* trait can be selected across the dependency graph.")
+#if Radio_None && Radio_CYW43439
+    #error("Only one Radio trait can be selected at a time.")
 #endif
 
-#if (Board_pico || Board_pico_w) && !Platform_RP2040
-    #error("Pico and Pico W require Platform_RP2040.")
-#elseif (Board_pico2 || Board_pico2_w || Board_pimoroni_pico_plus2_rp2350 || Board_pimoroni_pico_plus2_w_rp2350) && !(Platform_RP2350 || Platform_RP2350_arm_s || Platform_RP2350_riscv)
-    #error("RP2350 boards require an RP2350 platform trait.")
-#endif
-
-#if Board_pico
+#if Platform_RP2040 && Variant_RP2040 && Radio_None
     @_cdecl("_cpicosdk_combination_pico")
     func cpicosdk_combination_pico_marker() {}
 
     @_exported import _CPicoSDK_pico
-#elseif Board_pico_w
+#elseif Platform_RP2040 && Variant_RP2040 && Radio_CYW43439
     @_cdecl("_cpicosdk_combination_pico_w")
     func cpicosdk_combination_pico_w_marker() {}
 
     @_exported import _CPicoSDK_pico_w
-#elseif Board_pico2
+#elseif Variant_RP2350A && Radio_None
     @_cdecl("_cpicosdk_combination_pico2")
     func cpicosdk_combination_pico2_marker() {}
 
     @_exported import _CPicoSDK_pico2
-#elseif Board_pico2_w
+#elseif Variant_RP2350A && Radio_CYW43439
     @_cdecl("_cpicosdk_combination_pico2_w")
     func cpicosdk_combination_pico2_w_marker() {}
 
     @_exported import _CPicoSDK_pico2_w
-#elseif Board_pimoroni_pico_plus2_rp2350
+#elseif Variant_RP2350B && Radio_None
     @_cdecl("_cpicosdk_combination_pimoroni_pico_plus2_rp2350")
     func cpicosdk_combination_pimoroni_pico_plus2_rp2350_marker() {}
 
     @_exported import _CPicoSDK_pimoroni_pico_plus2_rp2350
-#elseif Board_pimoroni_pico_plus2_w_rp2350
+#elseif Variant_RP2350B && Radio_CYW43439
     @_cdecl("_cpicosdk_combination_pimoroni_pico_plus2_w_rp2350")
     func cpicosdk_combination_pimoroni_pico_plus2_w_rp2350_marker() {}
 
     @_exported import _CPicoSDK_pimoroni_pico_plus2_w_rp2350
 #else
-    #error("Select one Board_* trait on the CPicoSDK dependency (for example, Board_pico2).")
+    // TODO: This is very constrained, until we can add proper board capability support this will help us keep moving.
+    #error("Invalid Variant + Radio combination.")
+
+    // This is kept here to trick sourcekit into resolving the imports for the correct symbols,
+    // even if they won't be used due to the error above.
+    import _CPicoSDK_pico2_w
 #endif
 
 #if StdIO_Automatic && (StdIO_UART || StdIO_USB || StdIO_RTT)
